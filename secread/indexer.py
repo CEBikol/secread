@@ -4,6 +4,15 @@ from pathlib import Path
 from .paths import lib_dir, meta_dir, INDEX_FILE
 from .updater import scan_repos
 
+SECTION_LABELS = {
+    "standards": "СТАНДАРТЫ И МЕТОДОЛОГИИ",
+    "owasp": "OWASP",
+    "offensive": "OFFENSIVE",
+    "rf": "РФ НОРМАТИВКА",
+    "notes": "ЗАМЕТКИ",
+    "taxonomy": "ТАКСОНОМИЯ",
+}
+
 EXT_KIND = {
     ".pdf": "pdf", ".md": "markdown", ".markdown": "markdown",
     ".html": "html", ".htm": "html", ".json": "json", ".csv": "csv",
@@ -19,6 +28,11 @@ MAX_SIZE = 50 * 1024 * 1024
 
 def kind_of(path):
     return EXT_KIND.get(path.suffix.lower(), "other")
+
+
+def section_of(rel):
+    top = rel.parts[0] if len(rel.parts) > 1 else "(корень)"
+    return SECTION_LABELS.get(top, top)
 
 
 def build_index():
@@ -39,7 +53,7 @@ def build_index():
         files.append({
             "path": rel.as_posix(),
             "name": p.name,
-            "section": rel.parts[0] if len(rel.parts) > 1 else "(root)",
+            "section": section_of(rel),
             "kind": kind_of(p),
             "size": st.st_size,
             "mtime": datetime.fromtimestamp(st.st_mtime, tz=timezone.utc).isoformat(),

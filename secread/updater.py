@@ -3,16 +3,26 @@ from pathlib import Path
 from .paths import lib_dir
 
 
-def _git(cwd, *args, timeout=120):
+def _git(cwd, *args, timeout=300):
     return subprocess.run(["git", *args], cwd=cwd,
                           capture_output=True, text=True, timeout=timeout)
 
 
 def iter_repos():
-    wd = lib_dir() / "wikis"
-    if not wd.is_dir():
-        return []
-    return sorted(d for d in wd.iterdir() if (d / ".git").exists())
+    """Все git-репозитории библиотеки (глубина до 3 уровней)."""
+    root = lib_dir()
+    out = []
+    for g in sorted(root.rglob(".git")):
+        repo = g.parent
+        rel = repo.relative_to(root)
+        if len(rel.parts) > 3:
+            continue
+        out.append(repo)
+    return out
+
+
+def _name(repo):
+    return repo.relative_to(lib_dir()).as_posix()
 
 
 def repo_info(repo, fetch=False):
@@ -21,7 +31,7 @@ def repo_info(repo, fetch=False):
         return r.stdout.strip() if r.returncode == 0 else None
 
     info = {
-        "name": repo.name,
+        "name": _name(repo),
         "path": str(repo),
         "branch": out("rev-parse", "--abbrev-ref", "HEAD"),
         "remote": out("remote", "get-url", "origin"),
@@ -31,7 +41,7 @@ def repo_info(repo, fetch=False):
     }
 
     if fetch:
-        r = _git(repo, "fetch", "--quiet", "--prune")
+        r = _git(repo, "fetch", "--quiet", "--prune", timeout=120)
         if r.returncode != 0:
             info["status"] = "fetch-error"
             info["error"] = r.stderr.strip()
@@ -60,13 +70,13 @@ def scan_repos(fetch=False):
 def update_repos(pull=False, repo_filter=None):
     results = []
     for repo in iter_repos():
-        if repo_filter and repo.name != repo_filter:
+        if repo_filter and repo_filter not in _name(repo):
             continue
         info = repo_info(repo, fetch=True)
         if pull and info.get("status") == "behind":
             if info["dirty"]:
                 info["pulled"] = False
-                info["pull_error"] = "dirty working tree, pull skipped"
+                info["pull_error"] = "dirty working tree, pull пропущен"
             else:
                 r = _git(repo, "pull", "--ff-only", timeout=300)
                 info["pulled"] = (r.returncode == 0)
