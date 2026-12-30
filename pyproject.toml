@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "secread"
-version = "0.2.0"
+version = "0.2.1"
 description = "Локальный ридер и менеджер библиотеки ИБ-стандартов с админ-панелью"
 authors = ["Your Name <you@example.com>"]
 readme = "README.md"

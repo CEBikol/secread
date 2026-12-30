@@ -203,3 +203,6 @@ main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
   body { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
   aside { max-height: 42dvh; border-right: 0; border-bottom: 1px solid var(--line); }
 }
+
+/* one-document pages: md / paper / frame / login */
+body.page-single{display:block;height:auto;min-height:100dvh;overflow:auto}

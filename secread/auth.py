@@ -26,7 +26,7 @@ LOGIN_PAGE = Template("""<!DOCTYPE html>
 <link rel="stylesheet" href="/static/fonts.css">
 <link rel="stylesheet" href="/static/style.css">
 <style>
-body{display:grid;place-items:center;height:100dvh;overflow:auto}
+body{display:grid;place-items:center;height:100dvh;overflow:auto;grid-template-columns:1fr}
 .login-frame{width:min(420px,92vw);border:1px solid var(--line-strong);border-radius:3px;
   background:color-mix(in oklch,var(--surface-raised) 90%,transparent)}
 .login-head{display:flex;justify-content:space-between;padding:13px 16px;

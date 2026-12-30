@@ -1,5 +1,5 @@
 """Публичный ридер библиотеки. Управление вынесено в админ-панель (/admin)."""
-from string import Template
+from html import escape
 from urllib.parse import quote
 
 from flask import Flask, abort, jsonify, request, send_from_directory
@@ -17,8 +17,15 @@ def render_markdown(text):
         return markdown.markdown(
             text, extensions=["tables", "fenced_code", "toc", "sane_lists"])
     except ImportError:
-        from html import escape
         return "<pre>" + escape(text) + "</pre>"
+
+
+def _page(template, **vals):
+    """Безопасная подстановка: не падает на символе $ в именах и тексте."""
+    out = template
+    for key, value in vals.items():
+        out = out.replace("__" + key.upper() + "__", value)
+    return out
 
 
 PAGE = """<!DOCTYPE html>
@@ -53,23 +60,44 @@ padding:4px 10px;min-height:30px;display:inline-flex;align-items:center}
 </body></html>"""
 
 
-FRAME = Template("""<!DOCTYPE html><html><head><meta charset="utf-8"><title>$title</title>
+FRAME = """<!DOCTYPE html><html><head><meta charset="utf-8"><title>__TITLE__</title>
 <link rel="stylesheet" href="/static/fonts.css">
 <link rel="stylesheet" href="/static/style.css">
 <style>body{margin:0}iframe{width:100vw;height:100vh;border:0;background:var(--surface)}</style>
-</head><body><iframe src="$src"></iframe></body></html>""")
+</head><body class="page-single"><iframe src="__SRC__"></iframe></body></html>"""
 
 
-MD_PAGE = Template("""<!DOCTYPE html><html><head><meta charset="utf-8"><title>$title</title>
+MD_PAGE = """<!DOCTYPE html><html><head><meta charset="utf-8"><title>__TITLE__</title>
 <link rel="stylesheet" href="/static/fonts.css">
 <link rel="stylesheet" href="/static/style.css">
-</head><body>
+</head><body class="page-single">
 <article class="md-view">
   <div class="eyebrow">// DOCUMENT</div>
-  <h1>$title</h1>
-  $body
+  <h1>__TITLE__</h1>
+  __BODY__
 </article>
-</body></html>""")
+</body></html>"""
+
+
+PAPER_KINDS = {"text", "csv", "json", "xml", "code", "config"}
+
+PAPER_PAGE = """<!DOCTYPE html><html><head><meta charset="utf-8"><title>__TITLE__</title>
+<link rel="stylesheet" href="/static/fonts.css">
+<style>
+body{margin:0;background:#1b1917;padding:40px 12px 80px;
+  font-family:"IBM Plex Sans",Verdana,sans-serif}
+.sheet{max-width:880px;margin:0 auto;background:#fdfdfb;color:#141210;
+  padding:64px 72px;border-radius:2px;box-shadow:0 10px 44px rgba(0,0,0,.55);
+  min-height:1120px}
+.sheet h1{font-size:19px;font-weight:600;margin:0 0 28px;padding-bottom:14px;
+  border-bottom:1px solid #d8d4cc;color:#141210}
+.sheet pre{font-family:"Courier New",monospace;font-size:13px;line-height:1.65;
+  white-space:pre-wrap;overflow-wrap:anywhere;margin:0;color:#141210}
+@media (max-width:720px){.sheet{padding:32px 20px;min-height:auto}}
+</style></head>
+<body class="page-single">
+<div class="sheet"><h1>__TITLE__</h1><pre>__BODY__</pre></div>
+</body></html>"""
 
 
 def create_app():
@@ -101,9 +129,13 @@ def create_app():
         if not p.is_file():
             abort(404)
         src = "/file/" + quote(relpath)
-        if kind_of(p) == "markdown":
-            html = render_markdown(p.read_text(encoding="utf-8", errors="replace"))
-            return MD_PAGE.substitute(title=p.name, body=html)
-        return FRAME.substitute(title=p.name, src=src)
+        kind = kind_of(p)
+        if kind == "markdown":
+            body = render_markdown(p.read_text(encoding="utf-8", errors="replace"))
+            return _page(MD_PAGE, title=escape(p.name), body=body)
+        if kind in PAPER_KINDS:
+            body = escape(p.read_text(encoding="utf-8", errors="replace"))
+            return _page(PAPER_PAGE, title=escape(p.name), body=body)
+        return _page(FRAME, title=escape(p.name), src=src)
 
     return app
