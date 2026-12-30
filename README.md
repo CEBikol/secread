@@ -1,155 +1,110 @@
-secread
-=======
+secread v0.2.0
+==============
 
-Локальный ридер и менеджер библиотеки стандартов информационной безопасности.
-Веб-интерфейс для чтения PDF / Markdown / HTML документов.
-Проверка обновлений вики-репозиториев. Управление cron через CLI.
+Ридер и менеджер личной библиотеки стандартов ИБ.
+Публичная часть — просмотр документов. Управление вынесено в админ-панель.
 
-
-Структура библиотеки
---------------------
-
-Путь задаётся переменной SEC_LIB. По умолчанию ~/sec-lib
-
-    sec-lib/
-      standards/nist/           документы NIST
-      standards/methodology/    PTES, OSSTMM
-      owasp/                    WSTG, ASVS
-      taxonomy/                 ATT&CK STIX, CWE
-      wikis/                    клоны репозиториев
-      _meta/                    index.json, логи
+    /          ридер библиотеки (локально без входа, на VPS за Caddy+Authentik)
+    /admin     админ-панель: репозитории, индекс, cron, система
+    /healthz   проверка живости для мониторинга
 
 
-Быстрый старт
--------------
+Структура библиотеки (SEC_LIB, по умолчанию ~/sec-lib)
+------------------------------------------------------
 
-Установка poetry (если ещё нет):
+    standards/nist/         документы NIST
+    standards/methodology/  PTES, OSSTMM
+    owasp/                  WSTG, ASVS
+    taxonomy/               ATT&CK STIX, CWE
+    wikis/                  клоны репозиториев
+    notes/                  твои конспекты (версионируется отдельно)
+    _meta/                  index.json, manifest, логи
 
-    curl -sSL https://install.python-poetry.org | python3 -
-    export PATH="$HOME/.local/bin:$PATH"
 
-Установка зависимостей и запуск:
+Установка и запуск
+------------------
 
     cd secread-project
     poetry install
-    export SEC_LIB=$HOME/sec-lib
+    cp .env.example .env        # заполнить пароли и пути
+    set -a; source .env; set +a
     poetry run secread index
     poetry run secread serve
 
-Откроется на 127.0.0.1:8778
+Ридер:   http://127.0.0.1:8778
+Админка: http://127.0.0.1:8778/admin
 
 
-Команды
--------
+Режимы аутентификации
+---------------------
 
-    secread serve
-        Запустить веб-интерфейс.
-        Флаги: --host, --port, --debug
+Локально, без входа (удобно для чтения):
+    SEC_AUTH_ENABLED=false
 
-    secread index
-        Пересобрать индекс библиотеки.
-        Флаг: --quiet
+Локальный пароль (по умолчанию):
+    SEC_AUTH_ENABLED=true
+    SEC_LOCAL_USER=admin
+    SEC_LOCAL_PASSWORD=твой-пароль
 
-    secread status
-        Быстрый статус вики-репозиториев без сети.
-        Флаг: --json
+OIDC через Authentik (дополнительно к паролю):
+    SEC_OIDC_ENABLED=true
+    SEC_OIDC_CLIENT_ID=secread
+    SEC_OIDC_CLIENT_SECRET=секрет-из-authentik
+    SEC_OIDC_DISCOVERY_URL=https://id.твой-домен/application/o/secread/.well-known/openid-configuration
+    SEC_OIDC_REDIRECT_URI=https://lib.твой-домен/auth/callback
 
-    secread update
-        Проверить обновления. С флагом --pull подтянуть.
-        Флаги: --pull, --repo NAME, --json
+Настройка в Authentik: Applications -> Providers -> OAuth2/OpenID Provider,
+тип клиента Confidential, в Redirect URIs добавить оба адреса callback
+(локальный http://127.0.0.1:8778/auth/callback и боевой).
+Provider привязать к Application со slug, указанным в discovery URL.
 
-    secread cron install
-        Добавить задачи в crontab.
-        Флаг: --name NAME (конкретная задача)
 
-    secread cron uninstall
-        Убрать задачи из crontab.
-        Флаг: --name NAME
+Команды CLI
+-----------
 
-    secread cron list
-        Показать установленные задачи.
-        Флаг: --json
+    secread serve [--host H] [--port P] [--debug]
+    secread index [--quiet]
+    secread update [--pull] [--repo NAME] [--json]
+    secread status [--json]
+    secread config          показать эффективную конфигурацию (секреты маскируются)
+    secread cron install|uninstall|list [--name NAME] [--json]
 
 
 Cron пресеты
 ------------
 
     update-check      понедельник 07:00, проверка обновлений
-    update-pull       среда 06:30, автоподтягивание (pull --ff-only)
-    rebuild-index     ежедневно 06:15, пересборка индекса
+    update-pull       среда 06:30, pull --ff-only
+    rebuild-index     ежедневно 06:15
 
-Строки в crontab помечены комментарием "# secread-auto".
-uninstall удаляет только их.
-
-
-pipx (глобальная команда)
--------------------------
-
-    sudo apt install -y pipx
-    pipx ensurepath
-    exec $SHELL
-
-    poetry build
-    pipx install dist/secread-0.1.0-py3-none-any.whl
-
-Для активной разработки:
-
-    pipx install -e .
-
-После правок кода:
-
-    pipx uninstall secread
-    pipx install dist/secread-0.1.0-py3-none-any.whl
-
-Проверка:
-
-    secread --help
-    pipx list
-    pipx uninstall secread
+Строки помечены "# secread-auto", uninstall удаляет только их.
+Управление также доступно кнопками в админ-панели.
 
 
-systemd для VPS
----------------
+Сборка библиотеки
+-----------------
 
-Файл /etc/systemd/system/secread.service
-
-    [Unit]
-    Description=secread library reader
-    After=network.target
-
-    [Service]
-    User=secread
-    Environment=SEC_LIB=/srv/sec-lib
-    WorkingDirectory=/opt/secread
-    ExecStart=/opt/secread/.venv/bin/secread serve --host 127.0.0.1 --port 8778
-    Restart=on-failure
-
-    [Install]
-    WantedBy=multi-user.target
-
-Активация:
-
-    sudo systemctl daemon-reload
-    sudo systemctl enable --now secread
-
-
-Шрифты
-------
-
-Положи файлы в secread/static/fonts/
-
-    plex-regular.ttf
-    plex-medium.ttf
-    plex-semibold.ttf
-    pixelify-bold.ttf
-
-IBM Plex Sans: https://github.com/IBM/plex/releases
-Pixelify Sans: https://fonts.google.com/specimen/Pixelify+Sans
-
-Без шрифтов интерфейс работает системным шрифтом.
+    ./build-library.sh              документы и вики
+    ./build-library.sh --git        плюс git init для notes/
 
 
 Переменные окружения
 --------------------
 
-    SEC_LIB           путь к библиотеке, по умолчанию ~/sec-lib
+    SEC_LIB                 путь к библиотеке
+    SEC_HOST, SEC_PORT      адрес сервера
+    SEC_DEBUG               режим отладки
+    SEC_SECRET_KEY          ключ сессий
+    SEC_AUTH_ENABLED        включить вход в админку
+    SEC_LOCAL_USER          логин локального входа
+    SEC_LOCAL_PASSWORD      пароль локального входа
+    SEC_OIDC_*              параметры Authentik
+    SEC_SESSION_HOURS       время жизни сессии
+
+
+Шрифты
+------
+
+Положи в secread/static/fonts/:
+    plex-regular.ttf  plex-medium.ttf  plex-semibold.ttf  pixelify-bold.ttf
+Лицензия шрифтов: SIL Open Font License, редистрибуция разрешена.

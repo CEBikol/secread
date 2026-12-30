@@ -1,7 +1,7 @@
 [tool.poetry]
 name = "secread"
-version = "0.1.0"
-description = "Локальный ридер и менеджер библиотеки ИБ-стандартов"
+version = "0.2.0"
+description = "Локальный ридер и менеджер библиотеки ИБ-стандартов с админ-панелью"
 authors = ["Your Name <you@example.com>"]
 readme = "README.md"
 packages = [{ include = "secread" }]
@@ -11,6 +11,8 @@ python = "^3.10"
 flask = "^3.0"
 markdown = "^3.5"
 waitress = "^3.0"
+authlib = "^1.3"
+requests = "^2.31"
 
 [tool.poetry.scripts]
 secread = "secread.cli:main"

@@ -1,0 +1,41 @@
+.admin-body{display:block;height:auto;overflow:auto;background:var(--surface)}
+.admin-header{border-bottom:1px solid var(--line);
+  background:color-mix(in oklch,var(--surface-raised) 92%,transparent)}
+.admin-header-inner{max-width:1100px;margin:0 auto;padding:14px 20px;
+  display:flex;align-items:center;gap:12px}
+.admin-header .spacer{flex:1}
+.admin-header .who{color:var(--text-muted);font:400 12px/1.4 var(--font-mono)}
+.admin-header a.logout{color:var(--accent);text-decoration:none;
+  border:1px solid var(--line-strong);border-radius:2px;padding:4px 10px;
+  font:500 12px/1.3 var(--font-display)}
+.admin-header a.logout:hover{border-color:var(--accent);color:var(--text)}
+.admin-main{max-width:1100px;margin:0 auto;padding:28px 20px 80px}
+.tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin-bottom:24px;flex-wrap:wrap}
+.tab{background:transparent;border:0;border-bottom:2px solid transparent;
+  color:var(--text-muted);padding:10px 16px;cursor:pointer;
+  font:500 13px/1.3 var(--font-display);letter-spacing:.06em}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.tab-content{display:none}
+.tab-content.active{display:block}
+.actions{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap}
+.btn{min-height:36px;padding:6px 14px;background:transparent;
+  border:1px solid var(--line-strong);border-radius:2px;color:var(--text-muted);
+  font:500 13px/1.3 var(--font-display);cursor:pointer;transition:transform 120ms ease-out}
+.btn:hover{color:var(--text);transform:translateY(-1px)}
+.btn.accent{border-color:var(--accent);color:var(--accent)}
+.btn.accent:hover{background:var(--accent);color:var(--on-accent)}
+.btn.danger{border-color:var(--accent-deep);color:var(--accent-deep)}
+.btn.danger:hover{background:var(--accent-deep);color:var(--text)}
+.btn:disabled{opacity:.5;cursor:wait;transform:none}
+.cards{display:grid;gap:10px}
+.card,.repo-card{border:1px solid var(--line);border-radius:3px;padding:14px 16px;
+  background:color-mix(in oklch,var(--surface-raised) 88%,transparent);
+  font:400 13px/1.6 var(--font-mono);color:var(--text-muted)}
+.repo-card .name{color:var(--text);font-weight:600}
+.repo-card .state{float:right;font-weight:700}
+.state.fresh{color:var(--text)}
+.state.behind{color:var(--accent)}
+.state.error,.state.fetch-error,.state.no-upstream{color:var(--accent-deep)}
+.repo-card .meta{margin-top:6px;font-size:12px}
+.empty{color:var(--text-muted);font-style:italic}
