@@ -14,6 +14,7 @@ import argparse
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
 import urllib.request
@@ -143,6 +144,10 @@ def clone_or_update(rel, url, patterns):
     global OK
     OK += 1
 
+def _in_repo(rel):
+    pos = rel.as_posix()
+    return any(pos.startswith(pref + "/") for pref in REPO_PREFIXES)
+
 
 def manifest_and_sums():
     meta = LIB / "_meta"
@@ -161,14 +166,12 @@ def manifest_and_sums():
         rel = p.relative_to(LIB)
         if not p.is_file() or ({"_meta", ".git"} & set(p.parts)):
             continue
-        if rel.parts[0] == "notes" or f"{rel.parts[0]}/{rel.parts[1]}" in REPO_PREFIXES \
-                or rel.parts[0] in REPO_PREFIXES:
+        if rel.parts[0] == "notes" or _in_repo(rel):
             continue
         if p.stat().st_size < 100 * 1024 * 1024:
             hashes.append(f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {rel}")
     (meta / "SHA256SUMS").write_text("\n".join(hashes) + "\n", encoding="utf-8")
     print(f"  [ok]   manifest: {len(files)} файлов")
-
 
 def text_layer():
     if not shutil.which("pdftotext"):
