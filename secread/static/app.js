@@ -1,6 +1,3 @@
-cd ~/Projects/Personal\ Wiki/secread-project
-
-cat > secread/static/app.js <<'EOF'
 let FILES = [];
 let ROOT = null;
 let openSet = null;
@@ -11,19 +8,17 @@ const crumb = document.getElementById('crumb');
 const viewer = document.getElementById('viewer');
 
 const OPEN_KEY = 'secread-tree-open';
-
 const enc = p => p.split('/').map(encodeURIComponent).join('/');
 
 function escapeHtml(s) {
-  return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 
-// панель инструментов над деревом
 const tools = document.createElement('div');
 tools.className = 'tree-tools';
 tools.innerHTML = '<button id="btn-expand" title="развернуть всё">+</button>' +
-'<button id="btn-collapse" title="свернуть всё">-</button>' +
-'<span class="hint">FOLDERS</span>';
+  '<button id="btn-collapse" title="свернуть всё">-</button>' +
+  '<span class="hint">FOLDERS</span>';
 tree.parentNode.insertBefore(tools, tree);
 
 function buildTree(files) {
@@ -38,25 +33,30 @@ function buildTree(files) {
     }
     node.files.push(f);
   }
-  // скрыть .txt-дубли текстового слоя, лежащие рядом с pdf
   (function dedupe(n) {
-    const pdfs = new Set(n.files.filter(f => f.kind === 'pdf')
-    .map(f => f.name.replace(/\.pdf$/i, '')));
+    const pdfs = new Set(n.files.filter(f => f.kind === 'pdf').map(f => f.name.replace(/\.pdf$/i, '')));
     n.files = n.files.filter(f => !(f.kind === 'text' && pdfs.has(f.name.replace(/\.txt$/i, ''))));
     for (const c of Object.values(n.children)) dedupe(c);
   })(root);
-    (function calc(n) {
-      n.count = n.files.length;
-      for (const c of Object.values(n.children)) n.count += calc(c);
-      return n.count;
-    })(root);
-    return root;
+  (function calc(n) {
+    n.count = n.files.length;
+    for (const c of Object.values(n.children)) n.count += calc(c);
+    return n.count;
+  })(root);
+  return root;
 }
 
 function initOpen() {
   const saved = localStorage.getItem(OPEN_KEY);
   if (saved) { openSet = new Set(JSON.parse(saved)); return; }
-  openSet = new Set(Object.keys(ROOT.children));
+  openSet = new Set();
+  (function walk(n, prefix, depth) {
+    for (const c of Object.values(n.children)) {
+      const path = prefix ? prefix + '/' + c.name : c.name;
+      if (depth < 1 || c.files.length > 0) openSet.add(path);
+      walk(c, path, depth + 1);
+    }
+  })(ROOT, '', 0);
   saveOpen();
 }
 
@@ -69,6 +69,7 @@ function render() {
   tree.innerHTML = '';
   if (filter) { renderFlat(filter); return; }
   renderChildren(ROOT, '', 0);
+  if (!tree.children.length) tree.innerHTML = '<div class="node empty">пусто</div>';
 }
 
 function renderChildren(node, prefix, depth) {
@@ -80,8 +81,8 @@ function renderChildren(node, prefix, depth) {
     row.className = 'node folder' + (open ? ' open' : '');
     row.style.paddingLeft = (8 + depth * 12) + 'px';
     row.innerHTML = '<span class="tw">' + (open ? '▾' : '▸') + '</span>' +
-    '<span class="fname">' + escapeHtml(f.name) + '</span>' +
-    '<span class="cnt">' + f.count + '</span>';
+      '<span class="fname">' + escapeHtml(f.name) + '</span>' +
+      '<span class="cnt">' + f.count + '</span>';
     row.onclick = () => {
       if (openSet.has(path)) openSet.delete(path); else openSet.add(path);
       saveOpen();
@@ -150,11 +151,10 @@ q.oninput = () => render();
 async function loadIndex() {
   const r = await fetch('/api/index');
   const d = await r.json();
-  FILES = d.files;
+  FILES = d.files || [];
   ROOT = buildTree(FILES);
   if (!openSet) initOpen();
   render();
 }
 
 loadIndex();
-EOF
